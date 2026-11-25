@@ -70,3 +70,20 @@ footer .legal{border-top:1px solid rgba(255,255,255,.15);padding-top:20px;font-s
 .wa-float{position:fixed;right:18px;bottom:18px;z-index:30;width:58px;height:58px;border-radius:50%;background:#25D366;display:grid;place-items:center;box-shadow:0 10px 25px rgba(0,0,0,.2)}
 .wa-float svg{width:30px;height:30px;fill:#fff}
 @media(max-width:860px){.hero .wrap,.about,.g3,.g2,footer .cols{grid-template-columns:1fr}.photo{order:-1}.photo img{max-width:280px}.hero .wrap{padding-top:36px}section{padding:60px 0}.formbox{padding:24px}header .btn{display:none}}
+
+/* quiz landing */
+body.quiz-page{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#FBF3EE 0%,#FBF8F3 280px,#FBF8F3 100%)}
+body.quiz-page main{flex:1}
+.quiz-top{padding:28px 22px 0;text-align:center}
+.quiz-top .logo{height:44px}
+.quiz-intro{display:flex;flex-direction:column;align-items:center;gap:16px;padding:28px 22px 8px;text-align:center}
+.quiz-intro .who{display:flex;align-items:center;gap:14px;text-align:left}
+.quiz-intro .who img{width:72px;height:72px;object-fit:cover;border-radius:50%;box-shadow:0 8px 24px rgba(122,92,75,.18)}
+.quiz-intro .who b{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.25rem;color:var(--brown);font-weight:500;line-height:1.2}
+.quiz-intro .who span{font-size:.85rem;color:var(--muted)}
+.quiz-intro h1{font-size:clamp(1.8rem,4.4vw,2.6rem);max-width:16em}
+.quiz-intro p.lead{color:var(--muted);max-width:32em;margin:0}
+body.quiz-page .formbox{margin:12px auto 28px}
+body.quiz-page .legal-mini{max-width:680px;margin:0 auto 48px;padding:0 22px;text-align:center;font-size:.78rem;color:var(--muted)}
+body.quiz-page footer{padding:24px 0 28px}
+body.quiz-page footer .legal{border-top:0;padding-top:0}
