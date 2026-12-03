@@ -14,6 +14,7 @@
   var i = 0;
   var ans = {};
   var started = false;
+  var submitting = false;
 
   function visible() {
     return steps.filter(function (s) {
@@ -91,6 +92,8 @@
       err.textContent = 'Marque a autorização para enviar suas informações.';
       return;
     }
+    if (submitting) return;
+    submitting = true;
     var L = [
       'Olá! Meu nome é ' + nome + '.',
       'Quero entender meu direito à cirurgia reparadora.',
@@ -104,25 +107,31 @@
       '• Acompanhamento psicológico: ' + (ans.psicologo || '-')
     ];
     if (cid) L.push('• Cidade/UF: ' + cid);
+    var leadParams = {
+      content_name: 'formulario_site',
+      content_category: 'lead_cirurgia_reparadora',
+      plano: ans.plano || '',
+      caso: ans.caso || '',
+      cirurgia: ans.cirurgia || '',
+      negativa: ans.negativa || '',
+      laudo: ans.laudo || '',
+      psicologo: ans.psicologo || '',
+      has_city: cid ? 1 : 0
+    };
     if (window.RATrack) {
       RATrack.attributionLines().forEach(function (line) { L.push(line); });
-      RATrack.lead({
-        content_name: 'formulario_site',
-        content_category: 'lead_cirurgia_reparadora',
-        plano: ans.plano || '',
-        caso: ans.caso || '',
-        cirurgia: ans.cirurgia || '',
-        negativa: ans.negativa || '',
-        laudo: ans.laudo || '',
-        psicologo: ans.psicologo || '',
-        has_city: cid ? 1 : 0
-      });
-    } else if (window.fbq) {
-      try { fbq('track', 'Lead'); } catch (x) {}
     }
     if (window.gtag) try { gtag('event', 'generate_lead'); } catch (x) {}
     var href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(L.join('\n'));
-    setTimeout(function () { location.href = href; }, 300);
+    if (window.RATrack && typeof RATrack.leadAndGo === 'function') {
+      RATrack.leadAndGo(leadParams, href);
+    } else {
+      if (window.RATrack && RATrack.lead) RATrack.lead(leadParams);
+      else if (window.fbq) {
+        try { fbq('track', 'Lead'); } catch (x) {}
+      }
+      setTimeout(function () { location.href = href; }, 300);
+    }
   });
 
   show(0);

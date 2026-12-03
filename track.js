@@ -2,6 +2,8 @@
   var ATTR_KEY = 'ra_attr';
   var ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'];
   var started = {};
+  var PIXEL_WAIT_MS = 1200;
+  var FALLBACK_WAIT_MS = 300;
 
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -54,6 +56,102 @@
     return eventID;
   }
 
+  function escapeRegExp(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function nowMs() {
+    return window.performance && window.performance.now ? window.performance.now() : Date.now();
+  }
+
+  function trackSpec(spec) {
+    spec.eventID = track(spec.event, spec.params, spec.isCustom);
+    return spec.eventID;
+  }
+
+  function trackAndGo(specs, href) {
+    if (!specs.length) {
+      location.href = href;
+      return [];
+    }
+
+    var startMark = nowMs();
+    var pending = {};
+    var remaining = 0;
+    var done = false;
+    var observer = null;
+    var poll = null;
+    var timeout = null;
+
+    specs.forEach(function (spec, index) {
+      spec.key = spec.event + ':' + index;
+      pending[spec.key] = true;
+      remaining++;
+    });
+
+    function cleanup() {
+      if (observer) {
+        try { observer.disconnect(); } catch (e) {}
+      }
+      if (poll) window.clearInterval(poll);
+      if (timeout) window.clearTimeout(timeout);
+    }
+
+    function go() {
+      if (done) return;
+      done = true;
+      cleanup();
+      location.href = href;
+    }
+
+    function matchesEvent(entry, spec) {
+      var name = entry && entry.name || '';
+      if (name.indexOf('facebook.com/tr') === -1) return false;
+      if (spec.eventID && name.indexOf(spec.eventID) !== -1) return true;
+      if (entry.startTime < startMark - 20) return false;
+      return new RegExp('[?&]ev=' + escapeRegExp(spec.event) + '(?:[&#]|$)').test(name);
+    }
+
+    function scan(entries) {
+      if (done || !entries) return;
+      specs.forEach(function (spec) {
+        if (!pending[spec.key]) return;
+        for (var j = 0; j < entries.length; j++) {
+          if (matchesEvent(entries[j], spec)) {
+            delete pending[spec.key];
+            remaining--;
+            break;
+          }
+        }
+      });
+      if (!remaining) go();
+    }
+
+    if (window.performance && window.performance.getEntriesByType) {
+      if ('PerformanceObserver' in window) {
+        try {
+          observer = new PerformanceObserver(function (list) {
+            scan(list.getEntries());
+          });
+          observer.observe({ entryTypes: ['resource'] });
+        } catch (e) {
+          observer = null;
+        }
+      }
+      poll = window.setInterval(function () {
+        scan(window.performance.getEntriesByType('resource'));
+      }, 100);
+    }
+
+    timeout = window.setTimeout(go, window.fbq ? PIXEL_WAIT_MS : FALLBACK_WAIT_MS);
+    specs.forEach(trackSpec);
+    if (window.performance && window.performance.getEntriesByType) {
+      scan(window.performance.getEntriesByType('resource'));
+    }
+
+    return specs.map(function (spec) { return spec.eventID; });
+  }
+
   function waHref(href) {
     try {
       var h = new URL(href, location.href).hostname;
@@ -75,20 +173,32 @@
     WhatsAppFloatClick: { content_name: 'botao_flutuante_whatsapp', content_category: 'whatsapp_intencao', destino: 'formulario' }
   };
 
+  var customLastFired = {};
+
+  function shouldFireCustom(name) {
+    var now = Date.now();
+    if (customLastFired[name] !== undefined && now - customLastFired[name] < 2000) return false;
+    customLastFired[name] = now;
+    return true;
+  }
+
+  function trackCustomThrottled(name, params) {
+    if (!shouldFireCustom(name)) return null;
+    return track(name, params, true);
+  }
+
   function bindCustomEvents() {
-    var lastFired = {};
     document.addEventListener('click', function (e) {
       var el = e.target.closest && e.target.closest('[data-track-event]');
       if (!el) return;
       var name = el.getAttribute('data-track-event');
       if (!name) return;
-      var now = Date.now();
-      if (lastFired[name] && now - lastFired[name] < 2000) return;
-      lastFired[name] = now;
       var params = CUSTOM_EVENT_PARAMS[name] || { content_name: contentName(el, name) };
-      track(name, params, true);
+      trackCustomThrottled(name, params);
     });
   }
+
+  var waNavInFlight = false;
 
   function bindClicks() {
     document.addEventListener('click', function (e) {
@@ -99,13 +209,39 @@
       var isTel = /^tel:/i.test(href);
       if (!isWa && !isTel) return;
       var evName = isWa ? 'whatsapp' : 'telefone';
-      var category = evName;
-      track('Contact', { content_name: contentName(a, evName), content_category: category });
+      var contactParams = { content_name: contentName(a, evName), content_category: evName };
       // New tab: fire and let the browser open it (setTimeout+window.open is often blocked)
       var newTab = a.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1;
-      if (newTab) return;
-      e.preventDefault();
-      openAfterTrack(a.href);
+
+      if (!isWa) {
+        track('Contact', contactParams);
+        if (newTab) return;
+        e.preventDefault();
+        openAfterTrack(a.href);
+        return;
+      }
+
+      if (!newTab) {
+        e.preventDefault();
+        if (waNavInFlight) return;
+        waNavInFlight = true;
+      }
+
+      var specs = [];
+      if (shouldFireCustom('WhatsAppClick')) {
+        specs.push({
+          event: 'WhatsAppClick',
+          params: { content_name: contentName(a, evName), content_category: 'whatsapp_intencao' },
+          isCustom: true
+        });
+      }
+      specs.push({ event: 'Contact', params: contactParams, isCustom: false });
+
+      if (newTab) {
+        specs.forEach(trackSpec);
+        return;
+      }
+      trackAndGo(specs, a.href);
     });
   }
 
@@ -162,6 +298,15 @@
     track('QuizStep', { content_name: name, step: step, step_name: stepName || '' }, true);
   }
 
+  var leadNavInFlight = false;
+
+  function leadAndGo(params, href) {
+    if (leadNavInFlight) return false;
+    leadNavInFlight = true;
+    var ids = trackAndGo([{ event: 'Lead', params: params || {}, isCustom: false }], href);
+    return ids[0] || false;
+  }
+
   persistAttribution();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
@@ -181,6 +326,7 @@
     quizStart: quizStart,
     quizStep: quizStep,
     lead: function (params) { return track('Lead', params || { content_name: 'lead' }); },
+    leadAndGo: leadAndGo,
     attributionLines: attributionLines,
     persistAttribution: persistAttribution,
     loadAttr: loadAttr

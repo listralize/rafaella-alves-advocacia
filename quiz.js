@@ -12,6 +12,7 @@
   var i = 0;
   var ans = {};
   var vals = {};
+  var submitting = false;
 
   function visible() {
     return steps.filter(function (s) {
@@ -104,6 +105,8 @@
       err.textContent = 'Marque a autorização para enviar suas informações.';
       return;
     }
+    if (submitting) return;
+    submitting = true;
 
     var L = [
       'Olá! Meu nome é ' + nome + '.',
@@ -125,26 +128,32 @@
     }
     if (cid) L.push('• Cidade/UF: ' + cid);
     L.push('• WhatsApp: ' + formatPhone(fone));
+    var leadParams = {
+      content_name: 'quiz',
+      content_category: 'lead_cirurgia_reparadora',
+      area: vals.area || '',
+      plano: vals.plano || '',
+      caso: ans.caso || '',
+      cirurgia: ans.cirurgia || '',
+      negativa: ans.negativa || '',
+      urgencia: ans.urgencia || '',
+      laudo: ans.laudo || '',
+      psicologo: ans.psicologo || '',
+      has_city: cid ? 1 : 0
+    };
     if (window.RATrack) {
       RATrack.attributionLines().forEach(function (line) { L.push(line); });
-      RATrack.lead({
-        content_name: 'quiz',
-        content_category: 'lead_cirurgia_reparadora',
-        area: vals.area || '',
-        plano: vals.plano || '',
-        caso: ans.caso || '',
-        cirurgia: ans.cirurgia || '',
-        negativa: ans.negativa || '',
-        urgencia: ans.urgencia || '',
-        laudo: ans.laudo || '',
-        psicologo: ans.psicologo || '',
-        has_city: cid ? 1 : 0
-      });
-    } else if (window.fbq) {
-      try { fbq('track', 'Lead'); } catch (x) {}
     }
     var href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(L.join('\n'));
-    setTimeout(function () { location.href = href; }, 300);
+    if (window.RATrack && typeof RATrack.leadAndGo === 'function') {
+      RATrack.leadAndGo(leadParams, href);
+    } else {
+      if (window.RATrack && RATrack.lead) RATrack.lead(leadParams);
+      else if (window.fbq) {
+        try { fbq('track', 'Lead'); } catch (x) {}
+      }
+      setTimeout(function () { location.href = href; }, 300);
+    }
   });
 
   if (window.RATrack) RATrack.quizStart(QUIZ);
