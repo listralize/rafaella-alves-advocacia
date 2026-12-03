@@ -71,6 +71,25 @@
     window.setTimeout(function () { location.href = href; }, 250);
   }
 
+  var CUSTOM_EVENT_PARAMS = {
+    WhatsAppFloatClick: { content_name: 'botao_flutuante_whatsapp', content_category: 'whatsapp_intencao', destino: 'formulario' }
+  };
+
+  function bindCustomEvents() {
+    var lastFired = {};
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest && e.target.closest('[data-track-event]');
+      if (!el) return;
+      var name = el.getAttribute('data-track-event');
+      if (!name) return;
+      var now = Date.now();
+      if (lastFired[name] && now - lastFired[name] < 2000) return;
+      lastFired[name] = now;
+      var params = CUSTOM_EVENT_PARAMS[name] || { content_name: contentName(el, name) };
+      track(name, params, true);
+    });
+  }
+
   function bindClicks() {
     document.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href]');
@@ -147,10 +166,12 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       bindClicks();
+      bindCustomEvents();
       observeViewContent();
     });
   } else {
     bindClicks();
+    bindCustomEvents();
     observeViewContent();
   }
 
