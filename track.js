@@ -170,7 +170,7 @@
   }
 
   var CUSTOM_EVENT_PARAMS = {
-    WhatsAppFloatClick: { content_name: 'botao_flutuante_whatsapp', content_category: 'whatsapp_intencao', destino: 'formulario' }
+    WhatsAppClick: { content_name: 'botao_flutuante_whatsapp', content_category: 'whatsapp_intencao' }
   };
 
   var customLastFired = {};
@@ -193,7 +193,13 @@
       if (!el) return;
       var name = el.getAttribute('data-track-event');
       if (!name) return;
-      var params = CUSTOM_EVENT_PARAMS[name] || { content_name: contentName(el, name) };
+      var base = CUSTOM_EVENT_PARAMS[name] || { content_name: contentName(el, name) };
+      var params = {};
+      for (var k in base) {
+        if (Object.prototype.hasOwnProperty.call(base, k)) params[k] = base[k];
+      }
+      var position = el.getAttribute('data-track-position');
+      if (position) params.position = position;
       trackCustomThrottled(name, params);
     });
   }
@@ -228,10 +234,16 @@
       }
 
       var specs = [];
-      if (shouldFireCustom('WhatsAppClick')) {
+      // Anchors with their own data-track-event fire WhatsAppClick via bindCustomEvents instead
+      if (!a.hasAttribute('data-track-event') && shouldFireCustom('WhatsAppClick')) {
+        var waEventName = a.getAttribute('data-event-name') || '';
         specs.push({
           event: 'WhatsAppClick',
-          params: { content_name: contentName(a, evName), content_category: 'whatsapp_intencao' },
+          params: {
+            content_name: contentName(a, evName),
+            content_category: 'whatsapp_intencao',
+            position: waEventName.indexOf('rodape') !== -1 ? 'footer' : 'link'
+          },
           isCustom: true
         });
       }
