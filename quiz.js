@@ -128,30 +128,13 @@
     }
     if (cid) L.push('• Cidade/UF: ' + cid);
     L.push('• WhatsApp: ' + formatPhone(fone));
-    var leadParams = {
-      content_name: 'quiz',
-      content_category: 'lead_cirurgia_reparadora',
-      area: vals.area || '',
-      plano: vals.plano || '',
-      caso: ans.caso || '',
-      cirurgia: ans.cirurgia || '',
-      negativa: ans.negativa || '',
-      urgencia: ans.urgencia || '',
-      laudo: ans.laudo || '',
-      psicologo: ans.psicologo || '',
-      has_city: cid ? 1 : 0
-    };
-    if (window.RATrack) {
-      RATrack.attributionLines().forEach(function (line) { L.push(line); });
-    }
+    var leadParams = { content_name: 'quiz', content_category: 'lead_cirurgia_reparadora' };
+    var lead = { form: 'quiz', nome: nome, fone: fone, cidade: cid, respostas: ans };
     var href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(L.join('\n'));
     if (window.RATrack && typeof RATrack.leadAndGo === 'function') {
-      RATrack.leadAndGo(leadParams, href);
+      RATrack.leadAndGo(leadParams, href, lead);
     } else {
-      if (window.RATrack && RATrack.lead) RATrack.lead(leadParams);
-      else if (window.fbq) {
-        try { fbq('track', 'Lead'); } catch (x) {}
-      }
+      if (window.fbq) { try { fbq('track', 'Lead'); } catch (x) {} }
       setTimeout(function () { location.href = href; }, 300);
     }
   });
