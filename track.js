@@ -1,8 +1,11 @@
 (function (window, document) {
   var ATTR_KEY = 'ra_attr';
-  var ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'];
+  var ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid', 'test_event_code'];
   var started = {};
   var PIXEL_WAIT_MS = 1200;
+  var SERVER_URL = 'https://qvdjknkfljiubmyofkcj.supabase.co/functions/v1/site-lead';
+  var SITE_KEY = 'rafaella';
+  var TEST_KEY = 'ra_test_event_code';
   var FALLBACK_WAIT_MS = 300;
 
   function uuid() {
@@ -44,6 +47,33 @@
     return stored;
   }
 
+  // Envia o mesmo evento (mesmo event_id) para o servidor: guarda a atribuição
+  // e repassa para a API de Conversões da Meta (deduplicação com o Pixel).
+  function serverSend(event, eventID, params, extra) {
+    try {
+      var a = loadAttr();
+      var body = {
+        site: SITE_KEY,
+        event_name: event,
+        event_id: eventID,
+        event_source_url: location.href.split('#')[0],
+        content_name: (params && params.content_name) || '',
+        content_category: (params && params.content_category) || '',
+        fbp: readCookie('_fbp'),
+        fbc: readCookie('_fbc'),
+        attr: a,
+        test_event_code: a.test_event_code || ''
+      };
+      if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) body[k] = extra[k];
+      var payload = JSON.stringify(body);
+      if (window.fetch) {
+        fetch(SERVER_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: payload, keepalive: true, mode: 'cors' }).catch(function () {});
+      } else if (navigator.sendBeacon) {
+        navigator.sendBeacon(SERVER_URL, payload);
+      }
+    } catch (e) {}
+  }
+
   function track(event, params, isCustom) {
     var eventID = uuid();
     var payload = params || {};
@@ -66,6 +96,7 @@
 
   function trackSpec(spec) {
     spec.eventID = track(spec.event, spec.params, spec.isCustom);
+    if (spec.server) serverSend(spec.event, spec.eventID, spec.params, spec.server === true ? null : spec.server);
     return spec.eventID;
   }
 
@@ -170,7 +201,8 @@
   }
 
   var CUSTOM_EVENT_PARAMS = {
-    WhatsAppClick: { content_name: 'botao_flutuante_whatsapp', content_category: 'whatsapp_intencao' }
+    // O botão flutuante só leva ao formulário (#avaliar): não é abertura de WhatsApp.
+    BotaoFlutuanteClick: { content_name: 'botao_flutuante_formulario', content_category: 'cta_formulario' }
   };
 
   var customLastFired = {};
@@ -244,10 +276,11 @@
             content_category: 'whatsapp_intencao',
             position: waEventName.indexOf('rodape') !== -1 ? 'footer' : 'link'
           },
-          isCustom: true
+          isCustom: true,
+          server: true
         });
       }
-      specs.push({ event: 'Contact', params: contactParams, isCustom: false });
+      specs.push({ event: 'Contact', params: contactParams, isCustom: false, server: true });
 
       if (newTab) {
         specs.forEach(trackSpec);
@@ -287,17 +320,10 @@
     nodes.forEach(function (n) { io.observe(n); });
   }
 
+  // A origem (UTM/fbclid/gclid) NÃO vai mais no texto do WhatsApp: fica salva no
+  // servidor (serverSend). Mantido por compatibilidade, sempre vazio.
   function attributionLines() {
-    var a = loadAttr();
-    var parts = [];
-    var origem = [];
-    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) {
-      if (a[k]) origem.push(a[k]);
-    });
-    if (origem.length) parts.push('(origem: ' + origem.join(' / ') + ')');
-    if (a.fbclid) parts.push('(fbclid: ' + a.fbclid + ')');
-    if (a.gclid) parts.push('(gclid: ' + a.gclid + ')');
-    return parts;
+    return [];
   }
 
   function quizStart(name) {
@@ -312,10 +338,17 @@
 
   var leadNavInFlight = false;
 
-  function leadAndGo(params, href) {
+  // params: só content_name/content_category vão para o Pixel (sem dado de saúde).
+  // lead: { form, nome, fone, cidade, respostas } vai só para o servidor.
+  function leadAndGo(params, href, lead) {
     if (leadNavInFlight) return false;
     leadNavInFlight = true;
-    var ids = trackAndGo([{ event: 'Lead', params: params || {}, isCustom: false }], href);
+    var p = params || {};
+    var pub = { content_name: p.content_name || 'lead', content_category: p.content_category || 'lead' };
+    var ids = trackAndGo([
+      { event: 'Lead', params: pub, isCustom: false, server: lead || true },
+      { event: 'WhatsAppClick', params: { content_name: pub.content_name, content_category: 'whatsapp_envio_formulario', position: 'form' }, isCustom: true, server: true }
+    ], href);
     return ids[0] || false;
   }
 

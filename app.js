@@ -83,11 +83,29 @@
     }
   });
 
+  function digits(v) { return String(v || '').replace(/\D/g, ''); }
+  function normalizePhone(v) {
+    var d = digits(v);
+    if (d.length === 10 || d.length === 11) d = '55' + d;
+    return d;
+  }
+  function formatPhone(d) {
+    if (d.length === 13) return '(' + d.slice(2, 4) + ') ' + d.slice(4, 9) + '-' + d.slice(9);
+    if (d.length === 12) return '(' + d.slice(2, 4) + ') ' + d.slice(4, 8) + '-' + d.slice(8);
+    return d;
+  }
+
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     var nome = document.getElementById('nome').value.trim();
     var cid = document.getElementById('cidade').value.trim();
+    var foneEl = document.getElementById('fone');
+    var fone = normalizePhone(foneEl ? foneEl.value : '');
     if (nome.length < 2) { err.textContent = 'Informe seu nome.'; return; }
+    if (foneEl && !(fone.length === 12 || fone.length === 13)) {
+      err.textContent = 'Informe um WhatsApp válido, com DDD.';
+      return;
+    }
     if (!document.getElementById('lgpd').checked) {
       err.textContent = 'Marque a autorização para enviar suas informações.';
       return;
@@ -107,29 +125,15 @@
       '• Acompanhamento psicológico: ' + (ans.psicologo || '-')
     ];
     if (cid) L.push('• Cidade/UF: ' + cid);
-    var leadParams = {
-      content_name: 'formulario_site',
-      content_category: 'lead_cirurgia_reparadora',
-      plano: ans.plano || '',
-      caso: ans.caso || '',
-      cirurgia: ans.cirurgia || '',
-      negativa: ans.negativa || '',
-      laudo: ans.laudo || '',
-      psicologo: ans.psicologo || '',
-      has_city: cid ? 1 : 0
-    };
-    if (window.RATrack) {
-      RATrack.attributionLines().forEach(function (line) { L.push(line); });
-    }
+    if (fone) L.push('• WhatsApp: ' + formatPhone(fone));
+    var leadParams = { content_name: 'formulario_site', content_category: 'lead_cirurgia_reparadora' };
+    var lead = { form: 'formulario_site', nome: nome, fone: fone, cidade: cid, respostas: ans };
     if (window.gtag) try { gtag('event', 'generate_lead'); } catch (x) {}
     var href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(L.join('\n'));
     if (window.RATrack && typeof RATrack.leadAndGo === 'function') {
-      RATrack.leadAndGo(leadParams, href);
+      RATrack.leadAndGo(leadParams, href, lead);
     } else {
-      if (window.RATrack && RATrack.lead) RATrack.lead(leadParams);
-      else if (window.fbq) {
-        try { fbq('track', 'Lead'); } catch (x) {}
-      }
+      if (window.fbq) { try { fbq('track', 'Lead'); } catch (x) {} }
       setTimeout(function () { location.href = href; }, 300);
     }
   });
