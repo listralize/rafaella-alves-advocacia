@@ -201,8 +201,8 @@
   }
 
   var CUSTOM_EVENT_PARAMS = {
-    // O botão flutuante só leva ao formulário (#avaliar): não é abertura de WhatsApp.
-    BotaoFlutuanteClick: { content_name: 'botao_flutuante_formulario', content_category: 'cta_formulario' }
+    // O botão flutuante só leva ao questionário (quiz/): não é abertura de WhatsApp.
+    BotaoFlutuanteClick: { content_name: 'botao_flutuante_questionario', content_category: 'cta_questionario' }
   };
 
   var customLastFired = {};

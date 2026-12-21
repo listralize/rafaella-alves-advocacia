@@ -1,6 +1,38 @@
 (function () {
   var WA = '556284773038';
   var QUIZ = 'quiz';
+  var TEMAS = {
+    reparadora: 1,
+    medicamento: 1,
+    tratamento: 1,
+    descredenciamento: 1,
+    prazo: 1,
+    reajuste: 1
+  };
+  var TEMA_STEP = {
+    cirurgia: 'reparadora',
+    medicamento: 'medicamento',
+    rol: 'tratamento',
+    continuo: 'descredenciamento',
+    espera: 'prazo',
+    justificativa: 'reajuste'
+  };
+  var TEMA_LABEL = {
+    cirurgia: 'Cirurgia indicada',
+    medicamento: 'Tipo de medicamento',
+    rol: 'Fora do rol da ANS',
+    continuo: 'Tratamento contínuo com o prestador',
+    espera: 'Tempo de espera',
+    justificativa: 'Justificativa do reajuste'
+  };
+  var MSG = {
+    reparadora: 'Quero entender meu direito à cirurgia reparadora.',
+    medicamento: 'Quero entender meu direito sobre a negativa de medicamento do meu plano.',
+    tratamento: 'Quero entender meu direito sobre a negativa de tratamento, exame ou cirurgia do meu plano.',
+    descredenciamento: 'Quero entender meu direito sobre a continuidade do tratamento após o descredenciamento do prestador.',
+    prazo: 'Quero entender meu direito sobre a demora do plano para autorizar o atendimento.',
+    reajuste: 'Quero entender meu direito sobre o reajuste do meu plano coletivo por adesão.'
+  };
   var f = document.getElementById('f');
   if (!f) return;
 
@@ -18,7 +50,7 @@
     return steps.filter(function (s) {
       var k = s.dataset.k;
       if (k === 'operadora' && vals.plano === 'nao') return false;
-      if (vals.area === 'outro' && (k === 'caso' || k === 'cirurgia' || k === 'laudo' || k === 'psicologo')) return false;
+      if (TEMA_STEP[k] && vals.area !== TEMA_STEP[k]) return false;
       return true;
     });
   }
@@ -57,6 +89,20 @@
     return d;
   }
 
+  function temaStepKey(area) {
+    for (var k in TEMA_STEP) {
+      if (Object.prototype.hasOwnProperty.call(TEMA_STEP, k) && TEMA_STEP[k] === area) return k;
+    }
+    return '';
+  }
+
+  function clearThemeAnswers() {
+    Object.keys(TEMA_STEP).forEach(function (k) {
+      delete ans[k];
+      delete vals[k];
+    });
+  }
+
   steps.forEach(function (s) {
     [].forEach.call(s.querySelectorAll('.opt'), function (b) {
       b.addEventListener('click', function () {
@@ -64,6 +110,11 @@
         b.classList.add('sel');
         ans[s.dataset.k] = b.textContent.trim();
         vals[s.dataset.k] = b.getAttribute('data-v') || '';
+        if (s.dataset.k === 'area') clearThemeAnswers();
+        if (s.dataset.k === 'plano' && vals.plano === 'nao') {
+          delete ans.operadora;
+          delete vals.operadora;
+        }
         setTimeout(function () {
           show(i + 1);
           fireStep(i);
@@ -108,27 +159,21 @@
     if (submitting) return;
     submitting = true;
 
+    var tema = vals.area && TEMAS[vals.area] ? vals.area : '';
+    var temaKey = temaStepKey(tema);
     var L = [
       'Olá! Meu nome é ' + nome + '.',
-      'Quero entender meu direito à cirurgia reparadora.',
+      MSG[tema] || 'Quero entender meu direito à saúde diante do meu plano.',
       '',
       'Resumo das minhas respostas no quiz:',
       '• Situação: ' + (ans.area || '-'),
       '• Plano de saúde: ' + (ans.plano || '-') + (ans.operadora && vals.plano === 'sim' ? ' (' + ans.operadora + ')' : '')
     ];
-    if (vals.area !== 'outro') {
-      L.push('• Perda de peso: ' + (ans.caso || '-'));
-      L.push('• Cirurgia indicada: ' + (ans.cirurgia || '-'));
-    }
+    if (temaKey) L.push('• ' + TEMA_LABEL[temaKey] + ': ' + (ans[temaKey] || '-'));
     L.push('• Resposta do plano: ' + (ans.negativa || '-'));
-    L.push('• Urgência: ' + (ans.urgencia || '-'));
-    if (vals.area !== 'outro') {
-      L.push('• Laudo do cirurgião: ' + (ans.laudo || '-'));
-      L.push('• Acompanhamento psicológico: ' + (ans.psicologo || '-'));
-    }
     if (cid) L.push('• Cidade/UF: ' + cid);
     L.push('• WhatsApp: ' + formatPhone(fone));
-    var leadParams = { content_name: 'quiz', content_category: 'lead_cirurgia_reparadora' };
+    var leadParams = { content_name: 'quiz', content_category: tema ? 'lead_' + tema : 'lead_saude' };
     var lead = { form: 'quiz', nome: nome, fone: fone, cidade: cid, respostas: ans };
     var href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(L.join('\n'));
     if (window.RATrack && typeof RATrack.leadAndGo === 'function') {
@@ -139,6 +184,18 @@
     }
   });
 
+  var temaQs = '';
+  try { temaQs = new URLSearchParams(location.search).get('tema') || ''; } catch (e) {}
+  if (TEMAS[temaQs]) {
+    var areaStep = f.querySelector('.step[data-k="area"]');
+    var preset = areaStep && areaStep.querySelector('.opt[data-v="' + temaQs + '"]');
+    if (preset) {
+      preset.classList.add('sel');
+      ans.area = preset.textContent.trim();
+      vals.area = temaQs;
+    }
+  }
+
   if (window.RATrack) RATrack.quizStart(QUIZ);
-  show(0);
+  show(vals.area ? 1 : 0);
 })();

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Entenda o seu caso | Rafaella Alves Advocacia</title>
-<meta name="description" content="Responda a algumas perguntas sobre a cirurgia reparadora e o plano de saúde. Ao final, suas respostas vão organizadas para o WhatsApp do escritório. Dra. Rafaella Alves, OAB/GO 72.342.">
-<meta property="og:title" content="Entenda o seu caso | Rafaella Alves Advocacia">
-<meta property="og:description" content="Perguntas rápidas sobre o seu caso de cirurgia reparadora e plano de saúde.">
+<title>Questionário | Direito da Saúde | Rafaella Alves Advocacia</title>
+<meta name="description" content="Responda a algumas perguntas sobre o seu plano de saúde: negativa de cirurgia, medicamento ou tratamento, descredenciamento, prazo da ANS ou reajuste. Ao final, suas respostas vão organizadas para o WhatsApp do escritório. Dra. Rafaella Alves, OAB/GO 72.342.">
+<meta property="og:title" content="Questionário | Direito da Saúde | Rafaella Alves Advocacia">
+<meta property="og:description" content="Perguntas rápidas sobre negativas e abusos do plano de saúde.">
 <meta property="og:image" content="../assets/og-dra.jpg">
 <meta name="theme-color" content="#B07A67">
 <link rel="icon" href="../assets/favicon.png">
@@ -36,7 +36,7 @@ fbq('track','PageView',{},{eventID:window.__raPageViewId});
       <img src="../assets/dra-rafaella.jpg" alt="Dra. Rafaella Alves">
       <div>
         <b>Dra. Rafaella Alves</b>
-        <span>OAB/GO 72.342 · Direito à Saúde</span>
+        <span>OAB/GO 72.342 · Direito da Saúde</span>
       </div>
     </div>
     <span class="eyebrow">Avaliação rápida</span>
@@ -48,9 +48,12 @@ fbq('track','PageView',{},{eventID:window.__raPageViewId});
     <div class="progress"><i id="bar"></i></div>
 
     <div class="step on" data-k="area"><h3>Qual é a sua situação hoje?</h3><div class="opts">
-      <button type="button" class="opt" data-v="negativa">Meu plano negou ou atravancou a cirurgia reparadora</button>
-      <button type="button" class="opt" data-v="excesso">Tenho excesso de pele após bariátrica ou grande perda de peso</button>
-      <button type="button" class="opt" data-v="outro">Tenho outro problema com o plano de saúde</button>
+      <button type="button" class="opt" data-v="reparadora">Meu plano negou a cirurgia reparadora</button>
+      <button type="button" class="opt" data-v="medicamento">Meu plano negou um medicamento</button>
+      <button type="button" class="opt" data-v="tratamento">Meu plano negou um tratamento, exame ou cirurgia</button>
+      <button type="button" class="opt" data-v="descredenciamento">Meu médico ou hospital foi descredenciado</button>
+      <button type="button" class="opt" data-v="prazo">O plano está demorando para autorizar</button>
+      <button type="button" class="opt" data-v="reajuste">O plano por adesão teve um reajuste alto</button>
     </div></div>
 
     <div class="step" data-k="plano"><h3>Hoje você tem plano de saúde ativo?</h3><div class="opts">
@@ -61,12 +64,6 @@ fbq('track','PageView',{},{eventID:window.__raPageViewId});
     <div class="step" data-k="operadora" data-input><h3>Qual é a operadora do seu plano?</h3>
       <input type="text" placeholder="Ex.: Unimed, Hapvida, Bradesco Saúde, Amil…" maxlength="60"></div>
 
-    <div class="step" data-k="caso"><h3>Como foi a sua perda de peso?</h3><div class="opts">
-      <button type="button" class="opt">Fiz cirurgia bariátrica</button>
-      <button type="button" class="opt">Grande perda de peso sem bariátrica</button>
-      <button type="button" class="opt">Outro motivo</button>
-    </div></div>
-
     <div class="step" data-k="cirurgia"><h3>Qual cirurgia o médico indicou?</h3><div class="opts">
       <button type="button" class="opt">Abdominoplastia / dermolipectomia abdominal</button>
       <button type="button" class="opt">Mamoplastia</button>
@@ -75,29 +72,39 @@ fbq('track','PageView',{},{eventID:window.__raPageViewId});
       <button type="button" class="opt">Ainda não sei</button>
     </div></div>
 
-    <div class="step" data-k="negativa"><h3>O plano já respondeu ao pedido?</h3><div class="opts">
+    <div class="step" data-k="medicamento"><h3>Qual tipo de medicamento?</h3><div class="opts">
+      <button type="button" class="opt" data-v="alto_custo">Alto custo</button>
+      <button type="button" class="opt" data-v="uso_continuo">Uso contínuo</button>
+      <button type="button" class="opt" data-v="outro">Outro</button>
+    </div></div>
+
+    <div class="step" data-k="rol"><h3>O plano disse que está fora do rol?</h3><div class="opts">
+      <button type="button" class="opt" data-v="sim">Sim</button>
+      <button type="button" class="opt" data-v="nao">Não</button>
+      <button type="button" class="opt" data-v="nao_sei">Não sei</button>
+    </div></div>
+
+    <div class="step" data-k="continuo"><h3>Você está em tratamento contínuo com esse prestador?</h3><div class="opts">
+      <button type="button" class="opt" data-v="sim">Sim</button>
+      <button type="button" class="opt" data-v="nao">Não</button>
+    </div></div>
+
+    <div class="step" data-k="espera"><h3>Há quanto tempo está aguardando?</h3><div class="opts">
+      <button type="button" class="opt" data-v="ate_5">Até 5 dias</button>
+      <button type="button" class="opt" data-v="mais_5">Mais de 5 dias</button>
+      <button type="button" class="opt" data-v="nao_sei">Não sei</button>
+    </div></div>
+
+    <div class="step" data-k="justificativa"><h3>Você recebeu a justificativa do reajuste?</h3><div class="opts">
+      <button type="button" class="opt" data-v="sim">Sim</button>
+      <button type="button" class="opt" data-v="nao">Não</button>
+    </div></div>
+
+    <div class="step" data-k="negativa"><h3>O plano já respondeu?</h3><div class="opts">
       <button type="button" class="opt">Negou e tenho a negativa por escrito</button>
       <button type="button" class="opt">Negou, mas só tenho o protocolo</button>
       <button type="button" class="opt">Está em análise / sem resposta</button>
       <button type="button" class="opt">Ainda não pedi ao plano</button>
-    </div></div>
-
-    <div class="step" data-k="urgencia"><h3>Qual é a urgência do seu caso?</h3><div class="opts">
-      <button type="button" class="opt">Quero resolver o quanto antes</button>
-      <button type="button" class="opt">Já tenho data ou indicação recente de cirurgia</button>
-      <button type="button" class="opt">Ainda estou me informando</button>
-    </div></div>
-
-    <div class="step" data-k="laudo"><h3>Você tem o laudo ou pedido do cirurgião plástico?</h3><div class="opts">
-      <button type="button" class="opt">Sim, tenho o laudo</button>
-      <button type="button" class="opt">Não tenho</button>
-      <button type="button" class="opt">Vou providenciar</button>
-    </div></div>
-
-    <div class="step" data-k="psicologo"><h3>Você tem acompanhamento psicológico sobre isso?</h3><div class="opts">
-      <button type="button" class="opt">Sim, e tenho laudo/relatório</button>
-      <button type="button" class="opt">Faço acompanhamento, sem laudo</button>
-      <button type="button" class="opt">Não</button>
     </div></div>
 
     <div class="step" data-k="contato" data-final><h3>Para finalizar, como podemos te chamar?</h3>
@@ -121,14 +128,14 @@ fbq('track','PageView',{},{eventID:window.__raPageViewId});
 
 <footer>
   <div class="wrap">
-    <p class="legal">Dra. Rafaella Alves · OAB/GO 72.342 · Direito à Saúde · Goiânia - GO<br>
+    <p class="legal">Dra. Rafaella Alves · OAB/GO 72.342 · Direito da Saúde · Goiânia - GO<br>
     WhatsApp: <a href="https://wa.me/556284773038" target="_blank" rel="noopener" data-event-name="quiz_rodape_whatsapp">(62) 9 8477-3038</a>
     · <a href="../privacidade.html">Política de Privacidade</a>
     · <a href="../index.html">Voltar ao site</a></p>
   </div>
 </footer>
 
-<script src="../track.js?v=20261204"></script>
-<script src="../quiz.js?v=20261204"></script>
+<script src="../track.js?v=20261221"></script>
+<script src="../quiz.js?v=20261221"></script>
 </body>
 </html>
