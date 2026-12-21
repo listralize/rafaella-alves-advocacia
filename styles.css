@@ -31,6 +31,10 @@ section{padding:84px 0}
 .g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:28px}
 .card .ico{width:46px;height:46px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;color:var(--cobre);font-size:1.3rem;margin-bottom:14px}
+a.card.theme{display:block;text-decoration:none;color:inherit;transition:.2s}
+a.card.theme:hover{border-color:var(--cobre);transform:translateY(-2px)}
+a.card.theme .more{display:inline-block;margin-top:14px;color:var(--cobre);font-size:.85rem;font-weight:600}
+.quiz-cta p{color:var(--muted);margin-bottom:1.4em}
 .center{text-align:center}.center p.sub{max-width:44em;margin:0 auto 2.4em;color:var(--muted)}
 .law{border-left:3px solid var(--rose2);padding:4px 0 4px 22px;margin-bottom:22px}
 .law b{color:var(--brown)}
